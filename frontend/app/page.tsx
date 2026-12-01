@@ -12,6 +12,7 @@ import {
 } from "@dnd-kit/core";
 import { initItems, type SnackItem } from "@/data/initItems";
 import { initBoxes } from "@/data/initBoxes";
+import { loadCatalog, type CatalogBox } from "@/lib/api";
 
 import Button from "@/components/Button";
 import Item from "../components/Item";
@@ -20,6 +21,7 @@ import Tutorial, { type TutorialStep } from "@/components/Tutorial";
 
 type PlacedItem = SnackItem & {
     imageId: string;
+    imageUrl?: string;
     xCm: number;
     yCm: number;
 }
@@ -46,9 +48,9 @@ const clamp = (value: number, min: number, max: number) => {
     return Math.min(Math.max(value, min),max);
 };
 
-const getBoxExpansionOffset = (fromBoxIndex: number, toBoxIndex: number) => {
-    const fromBox = initBoxes[fromBoxIndex];
-    const toBox = initBoxes[toBoxIndex];
+const getBoxExpansionOffset = (boxes: CatalogBox[], fromBoxIndex: number, toBoxIndex: number) => {
+    const fromBox = boxes[fromBoxIndex];
+    const toBox = boxes[toBoxIndex];
 
     return {
         xCm: Math.floor((toBox.widthCm - fromBox.widthCm) / 2),
@@ -86,6 +88,9 @@ const findAvailablePosition = (
 };
 
 export default function Home(){
+    const [catalogItems, setCatalogItems] = useState<(SnackItem & { imageUrl?: string })[]>(initItems);
+    const [boxes, setBoxes] = useState<CatalogBox[]>(initBoxes);
+    const [catalogStatus, setCatalogStatus] = useState("サンプルデータを表示しています。");
     const [items,setItems] = useState<PlacedItem[]>([]);//おかしのデータを持ってくるstate
     const [currentBoxIndex, setCurrentBoxIndex] = useState(0);
     const [activeItemId, setActiveItemId] = useState<string | null>(null);
@@ -99,7 +104,7 @@ export default function Home(){
     const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
     const [isTutorialOpen, setIsTutorialOpen] = useState(false);
     const [tutorialStep, setTutorialStep] = useState<TutorialStep>("welcome");
-    const currentBox = initBoxes[currentBoxIndex];
+    const currentBox = boxes[currentBoxIndex] ?? boxes[0];
     const activeItem = items.find((item) => item.id === activeItemId);
     const selectedItems = items.filter((item) => selectedItemIds.includes(item.id));
     const snackTotal = items.reduce((total, item) => total + item.price, 0);
@@ -107,8 +112,8 @@ export default function Home(){
 
     const currentBoxIndexRef = useRef(0);
     const dragScaleRef = useRef(PIXELS_PER_CM);
-    const candidateBox = candidateBoxIndex === null ? null : initBoxes[candidateBoxIndex];
-    const shrinkCandidateBox = shrinkCandidateIndex === null ? null : initBoxes[shrinkCandidateIndex];
+    const candidateBox = candidateBoxIndex === null ? null : boxes[candidateBoxIndex];
+    const shrinkCandidateBox = shrinkCandidateIndex === null ? null : boxes[shrinkCandidateIndex];
     const previewBox = isOutsideBox ? candidateBox : shrinkCandidateBox;
 
     useEffect(() => {
@@ -117,6 +122,25 @@ export default function Home(){
         });
 
         return () => cancelAnimationFrame(frameId);
+    }, []);
+
+    useEffect(() => {
+        let active = true;
+
+        void loadCatalog()
+            .then(({ items: apiItems, boxes: apiBoxes, store }) => {
+                if (!active) return;
+                setCatalogItems(apiItems);
+                setBoxes(apiBoxes);
+                setCurrentBoxIndex(0);
+                currentBoxIndexRef.current = 0;
+                setCatalogStatus(`${store.name}の商品を表示しています。`);
+            })
+            .catch(() => {
+                if (active) setCatalogStatus("APIに接続できないため、サンプルデータを表示しています。");
+            });
+
+        return () => { active = false; };
     }, []);
 
     const closeTutorial = (markComplete = true) => {
@@ -143,9 +167,9 @@ export default function Home(){
     //箱の大きさを変更する。お菓子がはみ出たら自動で箱が大きくなる
     const changeToBox = (targetBoxIndex: number) => {
         const currentBoxIndex = currentBoxIndexRef.current;
-        if (targetBoxIndex === currentBoxIndex || targetBoxIndex < 0 || targetBoxIndex >= initBoxes.length) return false;
+        if (targetBoxIndex === currentBoxIndex || targetBoxIndex < 0 || targetBoxIndex >= boxes.length) return false;
 
-        const offset = getBoxExpansionOffset(currentBoxIndex, targetBoxIndex);
+        const offset = getBoxExpansionOffset(boxes, currentBoxIndex, targetBoxIndex);
         currentBoxIndexRef.current = targetBoxIndex;
         setCurrentBoxIndex(targetBoxIndex);
         setItems((currentItems) => currentItems.map((item) => ({
@@ -153,19 +177,19 @@ export default function Home(){
             xCm: item.xCm + offset.xCm,
             yCm: item.yCm + offset.yCm,
         })));
-        const targetBox = initBoxes[targetBoxIndex];
+        const targetBox = boxes[targetBoxIndex];
         setPlacementMessage(`${targetBox.name}（${targetBox.widthCm} × ${targetBox.depthCm} cm）に変更しました。`);
         return true;
     };
 
     //おかしを選ぶと箱に表示させる処理
     const addItem = (id: string) => {
-        const selectedItem = initItems.find((item) => item.id === id);
+        const selectedItem = catalogItems.find((item) => item.id === id);
 
         if (!selectedItem) return;
 
         let targetBoxIndex = currentBoxIndexRef.current;
-        let targetBox = initBoxes[targetBoxIndex];
+        let targetBox = boxes[targetBoxIndex];
         let position = findAvailablePosition(
             items,
             selectedItem.widthCm,
@@ -174,9 +198,9 @@ export default function Home(){
             targetBox.depthCm,
         );
 
-        while (!position && targetBoxIndex < initBoxes.length - 1) {
+        while (!position && targetBoxIndex < boxes.length - 1) {
             targetBoxIndex += 1;
-            targetBox = initBoxes[targetBoxIndex];
+            targetBox = boxes[targetBoxIndex];
             position = findAvailablePosition(
                 items,
                 selectedItem.widthCm,
@@ -220,7 +244,7 @@ export default function Home(){
         const activeItem = items.find((item) => item.id === id);
         if (!activeItem) return null;
 
-        const box = initBoxes[boxIndex];
+        const box = boxes[boxIndex];
         const maxX = Math.max(BOX_PADDING, box.widthCm - BOX_PADDING - activeItem.widthCm);
         const maxY = Math.max(BOX_PADDING, box.depthCm - BOX_PADDING - activeItem.depthCm);
         const rawX = Math.round(activeItem.xCm + delta.x / dragScaleRef.current) + offset.xCm;
@@ -246,12 +270,12 @@ export default function Home(){
     const findBoxCandidate = (id: string, delta: { x: number; y: number }): BoxCandidate | null => {
         const currentIndex = currentBoxIndexRef.current;
 
-        for (let boxIndex = currentIndex + 1; boxIndex < initBoxes.length; boxIndex += 1) {
+        for (let boxIndex = currentIndex + 1; boxIndex < boxes.length; boxIndex += 1) {
             const position = getDropPosition(
                 id,
                 delta,
                 boxIndex,
-                getBoxExpansionOffset(currentIndex, boxIndex),
+                getBoxExpansionOffset(boxes, currentIndex, boxIndex),
             );
 
             if (position && !position.isOutside && position.isValid) {
@@ -264,12 +288,12 @@ export default function Home(){
 
     const exceedsLargestBox = (id: string, delta: { x: number; y: number }) => {
         const currentIndex = currentBoxIndexRef.current;
-        const largestBoxIndex = initBoxes.length - 1;
+        const largestBoxIndex = boxes.length - 1;
         const position = getDropPosition(
             id,
             delta,
             largestBoxIndex,
-            getBoxExpansionOffset(currentIndex, largestBoxIndex),
+            getBoxExpansionOffset(boxes, currentIndex, largestBoxIndex),
         );
 
         return Boolean(position?.isOutside);
@@ -280,8 +304,8 @@ export default function Home(){
         const currentIndex = currentBoxIndexRef.current;
 
         for (let boxIndex = 0; boxIndex < currentIndex; boxIndex += 1) {
-            const box = initBoxes[boxIndex];
-            const offset = getBoxExpansionOffset(currentIndex, boxIndex);
+            const box = boxes[boxIndex];
+            const offset = getBoxExpansionOffset(boxes, currentIndex, boxIndex);
             const fits = items.every((item) => (
                 item.xCm + offset.xCm >= BOX_PADDING
                 && item.yCm + offset.yCm >= BOX_PADDING
@@ -466,6 +490,7 @@ export default function Home(){
                         <p className="eyebrow">MENU</p>
                         <h2>おかしを選ぶ</h2>
                         <p>タップして箱に追加できます</p>
+                        <p className="placementMessage" role="status">{catalogStatus}</p>
                     </div>
 
                     <div className="filterScroller" aria-label="おかしの絞り込み">
@@ -477,16 +502,16 @@ export default function Home(){
                     </div>
 
                     <ul className="menuList">
-                        {initItems.map((item) => (
+                        {catalogItems.map((item) => (
                             <li key={item.id}>
                                 <MenuItem
                                     variant="menuItem"
-                                    className={isTutorialOpen && tutorialStep === "choose" && item.id === initItems[0].id ? "tutorialSpotlight" : ""}
+                                    className={isTutorialOpen && tutorialStep === "choose" && item.id === catalogItems[0]?.id ? "tutorialSpotlight" : ""}
                                     onClick={() => addItem(item.id)}
                                 >
                                 <div className="menuItemContent">
                                     <img
-                                        src={`/images/${item.id}.png`}
+                                        src={item.imageUrl ?? `/images/${item.id}.png`}
                                         alt={item.name}
                                         className="menuImage"
                                         width={72}
@@ -570,7 +595,7 @@ export default function Home(){
                                     <Item
                                         key={item.id}
                                         id={item.id}
-                                        imageId={item.imageId}
+                                        imageUrl={item.imageUrl ?? `/images/${item.imageId}.png`}
                                         text={item.name}
                                         x={item.xCm * PIXELS_PER_CM}
                                         y={item.yCm * PIXELS_PER_CM}
@@ -603,7 +628,7 @@ export default function Home(){
                                     }}
                                 >
                                     <img
-                                        src={`/images/${activeItem.imageId}.png`}
+                                        src={activeItem.imageUrl ?? `/images/${activeItem.imageId}.png`}
                                         alt=""
                                         className="dragPreviewImage"
                                     />

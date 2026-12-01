@@ -1,17 +1,3 @@
-export type Allergen =
-    | "えび"
-    | "かに"
-    | "くるみ"
-    | "小麦"
-    | "そば"
-    | "卵"
-    | "乳"
-    | "落花生"
-    | "アーモンド"
-    | "大豆"
-    | "ごま"
-    | "ゼラチン";
-
 export interface SnackItem {
     id: string;
     name: string;
@@ -23,7 +9,7 @@ export interface SnackItem {
     price: number;
     description: string;
     /** 空の配列はアレルゲンなしを表す */
-    allergens: Allergen[];
+    allergens: string[];
 }
 
 export const initItems: SnackItem[] = [

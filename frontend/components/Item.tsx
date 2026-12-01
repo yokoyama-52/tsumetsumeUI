@@ -4,7 +4,7 @@ import { CSS } from "@dnd-kit/utilities";
 
 type ItemProps = {
     id: string;
-    imageId: string;
+    imageUrl?: string;
     text: string;
     x: number;
     y: number;
@@ -17,7 +17,7 @@ type ItemProps = {
 
 export default function Item({
     id,
-    imageId,
+    imageUrl,
     text,
     x,
     y,
@@ -58,11 +58,11 @@ export default function Item({
             aria-pressed={isSelected}
             onPointerDownCapture={onSelect}
         >
-            <img
-                src={`/images/${imageId}.png`}
+            {imageUrl && <img
+                src={imageUrl}
                 alt={text}
                 className="itemImage"
-            />
+            />}
             <p className="itemName">{text}</p>
         </div>
     );
