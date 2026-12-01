@@ -1,0 +1,163 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Company {
+  id          String   @id @default(cuid())
+  companyId   String   @unique
+  name        String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  adminUsers  AdminUser[]
+  categories  Category[]
+  products    Product[]
+  stores      Store[]
+  stocks      Stock[]
+  boxTypes    BoxType[]
+  savedLayouts SavedLayout[]
+
+  @@map("companies")
+}
+
+model AdminUser {
+  id        String   @id @default(cuid())
+  companyId String
+  email     String   @unique
+  password  String
+  name      String
+  role      String   @default("admin") // admin, super_admin
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("admin_users")
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  companyId   String
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  products Product[]
+
+  @@unique([companyId, name])
+  @@map("categories")
+}
+
+model Product {
+  id                String   @id @default(cuid())
+  companyId         String
+  name              String
+  price             Int      // 価格（円）
+  categoryId        String
+  description       String?  // 商品詳細
+  allergyInfo       String?  // アレルギー情報
+  calories          Int?     // カロリー
+  size              String   // サイズ（2x2, 2x3, 3x3など）
+  beforeImagePath   String?  // 配置前画像パス
+  afterImagePath    String?  // 配置後画像パス
+  enlargedImagePath String?  // 拡大用画像パス
+  ingredients       String?  // 原材料名
+  nutritionInfo     String?  // 栄養成分表示
+  shelfLife         String?  // 日持ち
+  storageMethod     String?  // 保存方法
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  company Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  stocks   Stock[]
+
+  @@map("products")
+}
+
+model Store {
+  id          String   @id @default(cuid())
+  companyId   String
+  name        String
+  description String?
+  address     String?
+  phone       String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  stocks       Stock[]
+  savedLayouts SavedLayout[]
+
+  @@unique([companyId, name])
+  @@map("stores")
+}
+
+model Stock {
+  id        String   @id @default(cuid())
+  companyId String
+  productId String
+  storeId   String
+  quantity  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  store   Store   @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, productId, storeId])
+  @@map("stocks")
+}
+
+model BoxType {
+  id          String   @id @default(cuid())
+  companyId   String
+  size        String   // "22x22", "25.5x22", "28.5x22", "32.5x22", "35x22", "37.5x22", "39x22", "42x22", "45x22"
+  name        String   // "MX1", "MX2", "MX3", "MX4", "MX5", "MX6", "MX7", "MX8", "MX9"
+  price       Int      // 箱の価格（円）
+  description String?  // 箱の説明
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  savedLayouts SavedLayout[]
+
+  @@unique([companyId, size])
+  @@map("box_types")
+}
+
+model SavedLayout {
+  id           String   @id @default(cuid())
+  companyId    String
+  customerCode String   @unique
+  storeId      String
+  storeName    String
+  boxSize      String
+  boxTypeId    String?  // BoxTypeへの参照を追加
+  layoutData   Json     // 配置データ（placedItems）
+  infoSettings Json     // 表示設定
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  expiresAt    DateTime // 有効期限（30日後など）
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  store   Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  boxType BoxType? @relation(fields: [boxTypeId], references: [id], onDelete: SetNull)
+
+  @@map("saved_layouts")
+} 

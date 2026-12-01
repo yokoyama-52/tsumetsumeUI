@@ -1,8 +1,61 @@
 services:
-  nextjs:
-    build: .
+  frontend:
+    image: node:24-bookworm
+    working_dir: /app
     ports:
       - "3000:3000"
+    environment:
+      BACKEND_ORIGIN: ${BACKEND_ORIGIN:-http://backend:3001}
+      NEXT_PUBLIC_API_BASE_URL: /backend-api
+      NEXT_PUBLIC_BACKEND_ORIGIN: ${NEXT_PUBLIC_BACKEND_ORIGIN:-http://localhost:3001}
+      NEXT_PUBLIC_DEFAULT_STORE_ID: ${NEXT_PUBLIC_DEFAULT_STORE_ID:-}
     volumes:
-      - .:/app
-      - /app/node_modules
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    command: sh -c "npm ci && npm run dev"
+    depends_on:
+      backend:
+        condition: service_started
+
+  backend:
+    image: node:24-bookworm
+    working_dir: /app
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: development
+      USE_LOCAL_DB: "true"
+      DATABASE_URL: postgresql://wagashi_user:wagashi_password@postgres:5432/wagashi_simulator
+      DIRECT_URL: postgresql://wagashi_user:wagashi_password@postgres:5432/wagashi_simulator
+      NEXTAUTH_URL: http://localhost:3001
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?Set NEXTAUTH_SECRET in .env before starting the stack}
+    volumes:
+      - ./backend:/app
+      - backend_node_modules:/app/node_modules
+      - ./backend/public/uploads:/app/public/uploads
+    command: sh -c "npm install -g pnpm@9 && pnpm install --frozen-lockfile && pnpm db:generate && pnpm db:push && pnpm db:seed && pnpm dev -p 3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: wagashi_simulator
+      POSTGRES_USER: wagashi_user
+      POSTGRES_PASSWORD: wagashi_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wagashi_user -d wagashi_simulator"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  frontend_node_modules:
+  backend_node_modules:
+  postgres_data:

@@ -1,99 +1,53 @@
-# 和菓子シュミレーター
+# tsumetsume
 
-和菓子の配置シミュレーションアプリケーションのUIです。
+和菓子の詰め合わせシミュレーターです。利用者向けUIと、商品・在庫・管理機能を持つ既存システムを、APIで接続するモノレポ構成にしています。
 
-お菓子を箱に詰める体験を、ブラウザ上でシミュレーションできます。メニューからお菓子を追加し、箱の中でドラッグ＆ドロップして配置を調整できます。
+## 構成
 
-## 機能
-
-- 25種類のサンプルお菓子から選んで箱へ追加
-- 箱内の空きスペースを自動で探して配置
-- ドラッグ＆ドロップによる配置変更
-- 1 cm 単位のグリッドへのスナップ
-- お菓子同士が重なる配置の防止
-- 箱のサイズ、選択数、合計金額の表示
-- 自動で箱のサイズを拡大
-- 箱内のお菓子をクリックで選択→削除
-- 箱内のお菓子をリセット
-
-## 技術構成
-
-- Next.js 16
-- React 19
-- TypeScript
-- dnd-kit
-- Tailwind CSS 4
-- ESLint
-- Docker / Docker Compose
-
-## はじめ方
-
-### 必要なもの
-
-- Node.js
-- npm
-
-### ローカルで起動する
-
-```bash
-npm install
-npm run dev
+```text
+frontend/  Next.js 16。利用者向けの詰め合わせUI（http://localhost:3000）
+backend/   Next.js 15 API・管理画面・Prisma（http://localhost:3001）
+postgres/  PostgreSQL 17（localhost:5432、Docker Composeサービス）
 ```
 
-ブラウザで [http://localhost:3000](http://localhost:3000) を開いてください。
+frontend は `/backend-api/*` を backend の `/api/*` へリライトします。ブラウザからは同一オリジンとして扱われるため、通常の開発ではCORS設定は不要です。商品画像だけは `NEXT_PUBLIC_BACKEND_ORIGIN` を使って backend から取得します。
 
-### 本番用ビルドを確認する
+## 起動方法
 
-```bash
-npm run build
-npm run start
-```
-
-### Lint を実行する
+Docker と Docker Compose を用意して、リポジトリ直下で実行します。
 
 ```bash
-npm run lint
-```
-
-## Docker で起動する
-
-```bash
+cp .env.example .env
+# .env 内の NEXTAUTH_SECRET を十分に長いランダム値へ変更する
 docker compose up --build
 ```
 
-起動後、[http://localhost:3000](http://localhost:3000) にアクセスしてください。
+初回起動時は、backend が Prisma Client の生成、PostgreSQLスキーマの反映、開発用シードを実行します。
 
-停止するには、次を実行します。
+- 利用者向けUI: http://localhost:3000
+- backend / 管理画面: http://localhost:3001/admin
+- PostgreSQL: localhost:5432
 
-```bash
-docker compose down
-```
+停止は `docker compose down`、DBも含めて初期化する場合は `docker compose down -v` を使用します。後者はローカル開発DBを削除するため注意してください。
 
-## 使い方
+## 個別起動
 
-1. 左側のメニューからお菓子を選びます。
-2. お菓子が箱内の空いている位置に追加されます。
-3. 箱内のお菓子をドラッグして、好きな位置に移動します。
-4. 他のお菓子と重なる場所には配置できません。
-5. 画面下部で、箱のサイズ・選択数・合計金額を確認できます。
+frontend は `frontend/` で `npm ci && npm run dev`、backend は `backend/` で既存の `compose.local.yml` または `pnpm dev -p 3001` を使えます。backend 単体の環境変数テンプレートは [`backend/env.example`](backend/env.example) を参照してください。
 
-## ディレクトリ構成
+## API連携
 
-```text
-app/
-  page.tsx          メイン画面と配置ロジック
-  globals.css       画面スタイル
-components/
-  Button.tsx        共通ボタン
-  Item.tsx          ドラッグ可能なお菓子
-  MenuItem.tsx      お菓子メニュー項目
-data/
-  initBoxes.ts      箱の初期データ
-  initItems.ts      お菓子の初期データ
-public/
-  images/           お菓子の画像
-```
+frontend は起動時に、最初の有効店舗（または `NEXT_PUBLIC_DEFAULT_STORE_ID`）を選び、以下を取得します。
 
-## ライセンス
+- `GET /backend-api/stores`
+- `GET /backend-api/sweets?storeId={storeId}`
+- `GET /backend-api/box-types`
 
-このプロジェクトのライセンスは未設定です。
+APIが未起動またはデータ未設定の場合、frontend は従来のサンプル商品・箱を表示して操作を継続できます。商品APIの `width` / `height` / `allergies` はfrontend側で `widthCm` / `depthCm` / `allergens` に変換します。
+
+管理、在庫確認、レイアウト保存・復元の追加連携は、`backend/app/api/` の既存API契約を維持して段階的に実装してください。
+
+## セキュリティ
+
+- `.env`、`.env.local`、アップロード画像、生成物はコミットしません。
+- `NEXT_PUBLIC_` 付きの値はブラウザに公開されます。秘密情報を設定しないでください。
+- `backend/docker/letsencrypt/` には既存の証明書関連ファイルがあります。実運用の秘密鍵が含まれる場合は、鍵をローテーションした上で履歴を含む除去計画を別途レビューしてください。

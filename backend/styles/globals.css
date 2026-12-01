@@ -1,0 +1,320 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 3.9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --ring: 0 0% 3.9%;
+    --chart-1: 12 76% 61%;
+    --chart-2: 173 58% 39%;
+    --chart-3: 197 37% 24%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+    --radius: 0.5rem;
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+  .dark {
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 0 0% 83.1%;
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* 印刷用のスタイル */
+.print-layout {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+  background: white;
+  color: black;
+}
+
+.print-header {
+  text-align: center;
+  margin-bottom: 20px;
+  border-bottom: 2px solid #92400E;
+  padding-bottom: 10px;
+}
+
+.print-title {
+  font-size: 24px;
+  font-weight: bold;
+  color: #92400E;
+  margin: 0 0 5px 0;
+}
+
+.print-date {
+  font-size: 14px;
+  color: #666;
+}
+
+/* 熨斗のスタイル */
+.print-noshi {
+  margin: 20px 0;
+  display: flex;
+  justify-content: center;
+}
+
+.noshi-container {
+  position: relative;
+  background: linear-gradient(135deg, #FFF7E6 0%, #F3E8D3 100%);
+  border: 2px solid #D4A76A;
+  border-radius: 8px;
+  padding: 20px 40px;
+  min-width: 200px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.noshi-decoration {
+  position: absolute;
+  top: -2px;
+  right: 15px;
+  width: 30px;
+  height: 40px;
+}
+
+.noshi-ribbon {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(45deg, #D4A76A 0%, #B8956A 50%, #D4A76A 100%);
+  clip-path: polygon(0 0, 100% 0, 85% 50%, 100% 100%, 0 100%);
+  border-radius: 2px 2px 0 0;
+}
+
+.noshi-text {
+  position: relative;
+  z-index: 1;
+}
+
+.noshi-upper-text {
+  font-size: 18px;
+  font-weight: bold;
+  color: #92400E;
+  margin-bottom: 8px;
+  letter-spacing: 2px;
+}
+
+.noshi-lower-text {
+  font-size: 14px;
+  color: #92400E;
+  letter-spacing: 1px;
+}
+
+.print-box-container {
+  display: flex;
+  justify-content: center;
+  margin: 20px 0;
+}
+
+.print-canvas {
+  border: 2px solid #92400E;
+  border-radius: 4px;
+  transition: opacity 0.3s ease;
+}
+
+.print-canvas-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #92400E;
+  font-size: 14px;
+}
+
+.print-total-price {
+  text-align: center;
+  margin: 20px 0;
+  font-size: 18px;
+  font-weight: bold;
+  color: #92400E;
+}
+
+.print-total-price .price {
+  color: #D97706;
+}
+
+.print-allergies {
+  margin: 20px 0;
+}
+
+.print-allergies h3 {
+  font-size: 16px;
+  font-weight: bold;
+  color: #92400E;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #E9D8BE;
+  padding-bottom: 5px;
+}
+
+.allergy-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.allergy-tag {
+  background: #FEF3C7;
+  color: #92400E;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  border: 1px solid #F59E0B;
+}
+
+.print-item-list {
+  margin: 20px 0;
+}
+
+.print-item-list h3 {
+  font-size: 16px;
+  font-weight: bold;
+  color: #92400E;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #E9D8BE;
+  padding-bottom: 5px;
+}
+
+.print-item-list table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.print-item-list th,
+.print-item-list td {
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid #E9D8BE;
+}
+
+.print-item-list th {
+  background: #FFF7E6;
+  font-weight: bold;
+  color: #92400E;
+}
+
+.print-footer {
+  text-align: center;
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 1px solid #E9D8BE;
+  color: #666;
+  font-size: 12px;
+}
+
+/* 印刷時のスタイル調整 */
+@media print {
+  .print-layout {
+    padding: 0;
+    margin: 0;
+    max-width: none;
+  }
+  
+  .print-noshi {
+    page-break-inside: avoid;
+  }
+  
+  .print-box-container {
+    page-break-inside: avoid;
+  }
+  
+  .print-item-list {
+    page-break-inside: avoid;
+  }
+}
+
+
+/* === Drag&Touch 抑止ユーティリティ === */
+
+/* 商品カード（ドラッグ対象）に付与する */
+.draggable-sweet {
+  /* ブラウザのタッチジェスチャ（パン/ズーム/ダブルタップ拡大等）を抑止 */
+  touch-action: none;
+
+  /* テキスト選択の抑止（iOS Safari を含む） */
+  -webkit-user-select: none;
+  user-select: none;
+
+  /* iOS の長押し時のコンテキストメニュー（電話番号/リンクなど）を抑止 */
+  -webkit-touch-callout: none;
+
+  /* 見た目上のカーソル */
+  cursor: grab;
+}
+.draggable-sweet:active {
+  cursor: grabbing;
+}
